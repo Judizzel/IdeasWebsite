@@ -43,20 +43,19 @@
       <main>
         <header>
           <button id="toggleLeft" data-icon="PanelLeft" title="Navigation"></button>
-          <div id="tabs"></div>
+          <div id="actions" hidden>
+            <button id="star" data-icon="Star" title="Favorit"></button>
+            <div class="grow" id="crumb"></div>
+            <button id="history" data-icon="History" title="Versionsverlauf"></button>
+            <button id="reset" title="Lokale Änderungen zurücksetzen" data-icon="RotateCcw">
+              <span>Zurücksetzen</span>
+            </button>
+            <button id="edit" class="outline" data-icon="Pencil">Bearbeiten</button>
+            <button id="save" class="primary" data-icon="Save">Speichern</button>
+          </div>
           <button id="focus" data-icon="Maximize" title="Fokusmodus"></button
           ><button id="toggleRight" data-icon="PanelRight" title="Details"></button>
         </header>
-        <div id="actions" hidden>
-          <button id="star" data-icon="Star" title="Favorit"></button>
-          <div class="grow" id="crumb"></div>
-          <button id="history" data-icon="History" title="Versionsverlauf"></button>
-          <button id="reset" title="Lokale Änderungen zurücksetzen" data-icon="RotateCcw">
-            <span>Zurücksetzen</span>
-          </button>
-          <button id="edit" class="outline" data-icon="Pencil">Bearbeiten</button>
-          <button id="save" class="primary" data-icon="Save">Speichern</button>
-        </div>
         <div id="tools" hidden></div>
         <div id="notice" hidden></div>
         <div id="scroll">

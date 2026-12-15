@@ -13,7 +13,7 @@ Token, Entwürfe und Offline-Kopien liegen im Browserprofil. Nur auf einem eigen
 - **Strg + K** öffnet die Suche. Eingabe bestätigt den ersten Treffer. Die Filter berücksichtigen Ordner, Status und Glossarkategorie.
 - Mit einem Rechtsklick oder über das Drei-Punkte-Menü lassen sich Dateien und Ordner umbenennen, verschieben oder löschen. Drag-and-drop verschiebt einen Eintrag in einen Ordner. Diese Dateiaktionen wirken sofort auf GitHub.
 - **Bearbeiten** öffnet den Texteditor. **Markdown** zeigt den Quelltext. Für besondere Markdown-Formate empfiehlt sich die Quelltextansicht, da der Texteditor die Formatierung beim Bearbeiten vereinheitlicht.
-- **Zurücksetzen** verwirft nach Bestätigung die lokalen Änderungen der geöffneten Notiz einschließlich ihres Status. Das Schließen eines Tabs behält den Entwurf.
+- **Zurücksetzen** verwirft nach Bestätigung die lokalen Änderungen der geöffneten Notiz einschließlich ihres Status. Beim Wechsel zu einer anderen Notiz bleibt der Entwurf erhalten.
 - **Strg + S** oder **Speichern** schreibt die aktuelle Notiz mit neu eingefügten Bildern auf den Standardbranch. Bei einem Konflikt das Projekt neu laden und beide Fassungen vergleichen. Ein übernommener Stand bleibt bis zum Speichern ein Entwurf.
 - Das Uhrsymbol öffnet bis zu 50 aktuelle GitHub-Versionen unter dem jeweiligen Dateipfad. Zwei beliebige angezeigte Stände lassen sich vergleichen. Nach einer Umbenennung kann die frühere Historie unter dem alten Pfad liegen.
 - **Offene Punkte** sammelt Absätze mit Fragezeichen und nicht abgehakte Markdown-Aufgaben. Ein Klick führt zur jeweiligen Notiz.

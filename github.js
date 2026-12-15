@@ -30,7 +30,6 @@ class Project {
     this.ui = {
       stars: [],
       recent: [],
-      tabs: [],
       open: [],
       fold: [],
       active: '',

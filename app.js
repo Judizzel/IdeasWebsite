@@ -120,7 +120,7 @@ async function loadProject(repo, go, keep = false) {
     needle = '';
     if (!keep) current = '';
     const exists = (p) => p === tasks || project.paths.includes(p);
-    for (const key of ['tabs', 'stars', 'recent']) ui[key] = ui[key].filter(exists);
+    for (const key of ['stars', 'recent']) ui[key] = ui[key].filter(exists);
     if (!keep) resetFilters();
     renderProjects();
     rebuild();
@@ -173,51 +173,15 @@ function openNote(p, query = '', view = 'read') {
   lookup = '';
   needle = query;
   ui.active = p;
-  if (p) {
-    if (!ui.tabs.includes(p)) ui.tabs.push(p);
-    if (p !== tasks) {
-      ui.recent = [p, ...ui.recent.filter((x) => x !== p)].slice(0, 8);
-      reveal(p);
-    }
+  if (p && p !== tasks) {
+    ui.recent = [p, ...ui.recent.filter((x) => x !== p)].slice(0, 8);
+    reveal(p);
   }
   closePanels();
   project.persist();
   renderPage();
   scrollBox.scrollTop = query ? 0 : ui.positions?.[p] || 0;
   if (query) highlight(true);
-  ensureTabVisible();
-}
-function ensureTabVisible() {
-  $('#tabs .active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-}
-function closeTab(p) {
-  if (unsafe && current === p) return toast('Speicher voll. Den aktuellen Entwurf bitte zuerst sichern.');
-  const i = ui.tabs.indexOf(p);
-  ui.tabs = ui.tabs.filter((t) => t !== p);
-  project.persist();
-  if (p === current) openNote(ui.tabs[Math.min(i, ui.tabs.length - 1)] || '');
-  else tabs();
-}
-function tabs() {
-  $('#tabs').innerHTML = ui.tabs
-    .map(
-      (p) =>
-        '<div class="tab ' +
-        (current === p ? 'active' : '') +
-        '"><button data-go="' +
-        esc(p) +
-        '" title="' +
-        esc(p) +
-        '">' +
-        icon(p === tasks ? 'ListTodo' : p === glossary ? 'BookOpen' : 'FileText') +
-        '<span>' +
-        esc(names(p)) +
-        (project.drafts.has(p) ? ' •' : '') +
-        '</span></button>' +
-        compact('X', 'Tab schließen', 'data-close="' + esc(p) + '"') +
-        '</div>',
-    )
-    .join('');
 }
 function section(id, title, content, actions = '') {
   const folded = ui.fold.includes(id);
@@ -463,8 +427,10 @@ function refreshControls() {
   display('#meta', doc && !isGloss());
   display('#tools', doc && mode !== 'read');
   if (doc) {
-    $('#crumb').textContent = parent(current).replaceAll('/', '  /  ') || project.repo.split('/').pop();
+    $('#crumb').textContent = nameOf(current);
     $('#crumb').title = current;
+    $('#edit').title = mode === 'read' ? 'Bearbeiten' : 'Lesen';
+    $('#save').title = 'Speichern';
     $('#star').classList.toggle('on', ui.stars.includes(current));
     $('#edit').innerHTML = mode === 'read' ? icon('Pencil') + 'Bearbeiten' : icon('Eye') + 'Lesen';
     $('#reset').disabled = !d;
@@ -511,7 +477,7 @@ function refreshControls() {
   if ($('#copyDraft')) $('#copyDraft').onclick = run(() => create('file', text()));
   feedback(
     unsafe
-      ? 'Speicher voll · Entwurf nur in diesem Tab'
+      ? 'Speicher voll · Entwurf nur im aktuellen Fenster'
       : d
         ? 'Entwurf lokal gespeichert'
         : project.offline
@@ -521,7 +487,6 @@ function refreshControls() {
             : 'Projekt geladen',
     unsafe ? 'AlertTriangle' : d ? 'HardDriveDownload' : project.offline ? 'CloudOff' : 'CloudCheck',
   );
-  tabs();
   navigation();
 }
 function renderTasks() {
@@ -752,11 +717,10 @@ function reset() {
   for (const im of images) ls.removeItem(im.key);
   if (project.text(current) === undefined) {
     const old = current;
-    closeTab(old);
     ui.recent = ui.recent.filter((x) => x !== old);
-    project.persist();
-  }
-  renderPage();
+    ui.stars = ui.stars.filter((x) => x !== old);
+    openNote(ui.recent.find((p) => project.text(p) !== undefined) || '');
+  } else renderPage();
   toast('Änderungen zurückgesetzt');
 }
 async function save() {
@@ -1142,7 +1106,7 @@ async function mutate(from, to) {
       ...(to ? [to] : []),
     ]),
   );
-  for (const k of ['stars', 'tabs', 'recent', 'open']) ui[k] = ui[k].map(next).filter(Boolean);
+  for (const k of ['stars', 'recent', 'open']) ui[k] = ui[k].map(next).filter(Boolean);
   ui.active = next(current);
   project.persist();
   await loadProject(project.repo, ui.active, true);
@@ -1186,8 +1150,7 @@ document.addEventListener(
           target.animate?.([{ background: '#745933' }, { background: 'transparent' }], 1600);
         }
       }
-    } else if (d.close) closeTab(d.close);
-    else if (d.term) showTerm(d.term);
+    } else if (d.term) showTerm(d.term);
     else if (d.termEdit !== undefined) termEditor(Number(d.termEdit));
     else if (d.fold) {
       ui.fold = toggle(ui.fold, d.fold);
@@ -1340,7 +1303,6 @@ scrollBox.onscroll = () => {
 addEventListener('resize', () => {
   closePanels();
   ctx.hidden = true;
-  ensureTabVisible();
 });
 addEventListener('keydown', (e) => {
   if (modal.open || busy) return;
