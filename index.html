@@ -1,286 +1,110 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Notes</title>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/turndown@7.1.2/dist/turndown.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/turndown-plugin-gfm@1.0.2/dist/turndown-plugin-gfm.js"></script>
-<style>
-:root{--bg:#0f191e;--p:#15232a;--p2:#1c2e37;--b:#29404b;--t:#e9e4d6;--m:#8fa0a6;--a:#d9a94f}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--t);font:15px/1.55 Georgia,"Iowan Old Style",serif}
-button,input,textarea,select{font:14px system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t)}
-button{background:var(--p2);border:1px solid var(--b);border-radius:6px;padding:5px 10px;cursor:pointer}
-button:hover,button.on{border-color:var(--a)}
-input,textarea,select{background:var(--bg);border:1px solid var(--b);border-radius:6px;padding:7px 10px;width:100%}
-:focus-visible{outline:2px solid var(--a);outline-offset:1px}
-#app{display:flex;height:100dvh}
-#side{width:290px;flex:none;background:var(--p);border-right:1px solid var(--b);display:flex;flex-direction:column;font-family:system-ui,sans-serif}
-#side .top{padding:10px;display:grid;gap:8px;grid-template-columns:1fr auto}
-#side .top input{grid-column:1/-1}
-#side .btns{display:flex;gap:6px;grid-column:1/-1}
-#tree{flex:1;overflow:auto;padding:4px 0 40px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;cursor:pointer;border-left:3px solid transparent}
-.row:hover{background:var(--p2)}.row.on{border-left-color:var(--a);background:var(--p2)}
-.row.sel .n{color:var(--a)}.row.dz{outline:1px dashed var(--a)}
-.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row small{display:block;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.a{display:flex;gap:2px;flex:none}.a b{font-weight:400;color:var(--m);padding:2px 7px}.a b:hover{color:var(--a)}
-#main{flex:1;min-width:0;display:flex;flex-direction:column}
-#bar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--b);font-family:system-ui,sans-serif}
-#menu{display:none}#name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--m)}
-#st{color:var(--m);font-size:13px}
-#tb{display:flex;gap:4px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--b);background:var(--p)}
-#doc{flex:1;overflow:auto;display:flex;flex-direction:column}
-#ed{max-width:800px;width:100%;margin:0 auto;padding:24px 20px 30vh;outline:0;flex:1;font-size:17px;line-height:1.7}
-#ta{flex:1;border:0;border-radius:0;font:14px/1.6 ui-monospace,Menlo,monospace;padding:20px;resize:none}
-#empty{margin:auto;color:var(--m);font-family:system-ui,sans-serif;padding:20px;text-align:center}
-#ed h1,#ed h2,#ed h3{line-height:1.25;font-weight:600;margin:1.4em 0 .4em}
-#ed h1{font-size:1.9em}#ed h2{font-size:1.45em;color:var(--a)}#ed h3{font-size:1.15em}
-#ed table{border-collapse:collapse;display:block;overflow-x:auto}
-#ed th,#ed td{border:1px solid var(--b);padding:6px 12px;min-width:70px}#ed th{background:var(--p2);text-align:left}
-#ed img{max-width:100%;border-radius:4px}#ed a{color:var(--a)}
-#ed li:has(>input[type=checkbox]){list-style:none;margin-left:-1.3em}
-#ed input[type=checkbox]{accent-color:var(--a);width:16px;height:16px;margin-right:8px;vertical-align:-2px}
-#ed code{background:var(--p2);padding:1px 5px;border-radius:4px}
-#ed blockquote{margin-left:0;padding-left:14px;border-left:3px solid var(--b);color:var(--m)}
-::highlight(gl){text-decoration:underline dotted var(--a);text-underline-offset:4px}
-#tip{position:fixed;z-index:9;max-width:260px;background:var(--p2);border:1px solid var(--a);border-radius:8px;padding:8px 11px;font:13px/1.45 system-ui,sans-serif;pointer-events:none}
-dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;width:min(440px,92vw);font-family:system-ui,sans-serif}
-dialog::backdrop{background:#000a}dialog p{color:var(--m);font-size:13px}
-@media(max-width:760px){
-#side{position:fixed;inset:0 25% 0 0;width:auto;z-index:5;transform:translateX(-100%);transition:transform .2s}
-#side.open{transform:none}#menu{display:block}#ed{font-size:16px;padding:16px 14px 40vh}}
-</style></head><body>
-<div id="app">
-<aside id="side">
- <div class="top">
-  <select id="rs"></select><button id="gear" title="Settings">⚙</button>
-  <input id="q" type="search" placeholder="Search all notes">
-  <div class="btns"><button id="nf">+ File</button><button id="nd">+ Folder</button><button id="rf" title="Reload">⟳</button></div>
- </div>
- <div id="tree"></div>
-</aside>
-<main id="main">
- <div id="bar"><button id="menu">☰</button><span id="name"></span><span id="st"></span><button id="mdb">Markdown</button><button id="sv">Save</button></div>
- <div id="tb">
-  <button data-c="b"><b>B</b></button><button data-c="i"><i>I</i></button>
-  <button data-c="h1">H1</button><button data-c="h2">H2</button><button data-c="h3">H3</button><button data-c="p">Text</button>
-  <button data-c="ul">• List</button><button data-c="ol">1. List</button><button data-c="ck">☑ Todo</button>
-  <button data-c="tbl">Table</button><button data-c="a">Link</button><button data-c="img">Image</button>
- </div>
- <div id="doc"><div id="ed" contenteditable="true" spellcheck="true"></div><textarea id="ta" hidden spellcheck="false"></textarea></div>
- <div id="empty">Pick a note on the left or create a new one.</div>
-</main>
-</div>
-<div id="tip" hidden></div>
-<input type="file" id="file" accept="image/*" hidden>
-<dialog id="dlg">
- <h3>Settings</h3>
- <p>GitHub token with Contents read &amp; write access to your repos. It stays in this browser only.</p>
- <input id="tok" type="password" placeholder="github_pat_…" autocomplete="off">
- <p>Repositories, one per line (owner/name)</p>
- <textarea id="rl" rows="4"></textarea>
- <p><button id="ok">Save</button> <button id="no">Cancel</button></p>
-</dialog>
-<script>
-const $=s=>document.querySelector(s),LS=localStorage,ed=$('#ed'),ta=$('#ta'),tip=$('#tip');
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const enc=p=>p.split('/').map(encodeURIComponent).join('/');
-const b64=s=>btoa(unescape(encodeURIComponent(s)));
-const setS=t=>$('#st').textContent=t;
-let token=LS.tok||'',repos=[],cur,branch,files=[],path=null,dirty=false,raw=false,sel='',open=new Set(),cache={},gloss=[],rx=null,saved=null;
-try{repos=JSON.parse(LS.repos||'[]')}catch{}
-marked.setOptions({gfm:true,breaks:true});
-const td=new TurndownService({headingStyle:'atx',bulletListMarker:'-',codeBlockStyle:'fenced',emDelimiter:'*'});
-td.use(turndownPluginGfm.gfm);
-td.addRule('img',{filter:'img',replacement:(c,n)=>'!['+(n.alt||'')+']('+(n.dataset.p||n.getAttribute('src'))+')'});
-document.execCommand('defaultParagraphSeparator',false,'p');
-const T=f=>async(...a)=>{try{return await f(...a)}catch(e){setS('Error');alert(e.message)}};
-
-async function gh(u,o={}){
- const r=await fetch('https://api.github.com/repos/'+cur+u,{method:o.m||'GET',
-  headers:{Authorization:'Bearer '+token,Accept:o.t?'application/vnd.github.raw+json':'application/vnd.github+json','Content-Type':'application/json'},
-  body:o.b&&JSON.stringify(o.b)});
- if(!r.ok)throw new Error('GitHub '+r.status+': '+(await r.text()).slice(0,150));
- return o.t==='blob'?r.blob():o.t?r.text():r.json()}
-async function getText(p,sha){const c=cache[p];if(c&&c.sha===sha)return c.text;const text=await gh('/contents/'+enc(p)+'?ref='+branch,{t:1});cache[p]={sha,text};return text}
-
-const load=async()=>{
- setS('Loading…');
- if(!branch)branch=(await gh('')).default_branch;
- files=(await gh('/git/trees/'+branch+'?recursive=1')).tree.filter(x=>x.type!=='commit');
- const g=files.find(f=>f.path==='glossar.md');
- parseGloss(g?await getText('glossar.md',g.sha):'');
- renderTree();hl();setS(dirty?'Unsaved':'');};
-
-async function commit(ch,msg){
- setS('Saving…');
- const base=(await gh('/git/ref/heads/'+branch)).object.sha,c=await gh('/git/commits/'+base),tree=[];
- for(const x of ch){let sha=x.sha;
-  if(x.b!==undefined)sha=(await gh('/git/blobs',{m:'POST',b:{content:x.b,encoding:'base64'}})).sha;
-  tree.push({path:x.path,mode:'100644',type:'blob',sha})}
- const nt=await gh('/git/trees',{m:'POST',b:{base_tree:c.tree.sha,tree}});
- const nc=await gh('/git/commits',{m:'POST',b:{message:msg,tree:nt.sha,parents:[base]}});
- await gh('/git/refs/heads/'+branch,{m:'PATCH',b:{sha:nc.sha}});
- await load()}
-
-/* tree */
-const isMd=f=>f.type==='blob'&&/\.md$/i.test(f.path);
-function renderTree(){
- if($('#q').value.trim())return;
- const el=$('#tree');el.innerHTML='';
- const walk=(dir,d)=>{
-  const k=files.filter(f=>{const i=f.path.lastIndexOf('/');return(i<0?'':f.path.slice(0,i))===dir&&((f.type==='tree'&&f.path!=='images')||isMd(f))});
-  k.sort((a,b)=>a.type===b.type?a.path.localeCompare(b.path,undefined,{numeric:true}):a.type==='tree'?-1:1);
-  for(const f of k){
-   const dirF=f.type==='tree',n=f.path.split('/').pop(),r=document.createElement('div');
-   r.className='row'+(f.path===path?' on':'')+(dirF&&f.path===sel?' sel':'');
-   r.style.paddingLeft=8+d*14+'px';r.draggable=true;
-   r.innerHTML='<span class="n">'+(dirF?(open.has(f.path)?'▾ ':'▸ '):'')+esc(n.replace(/\.md$/i,''))+'</span><span class="a"><b data-a="r" title="Rename or move">✎</b><b data-a="d" title="Delete">✕</b></span>';
-   r.onclick=e=>{const a=e.target.dataset.a;
-    if(a==='r')return ren(f);if(a==='d')return del(f);
-    if(dirF){open.has(f.path)?open.delete(f.path):open.add(f.path);sel=f.path;renderTree()}else{sel=dir;openFile(f.path)}};
-   r.ondragstart=e=>e.dataTransfer.setData('text',f.path);
-   if(dirF){r.ondragover=e=>{e.preventDefault();r.classList.add('dz')};r.ondragleave=()=>r.classList.remove('dz');
-    r.ondrop=e=>{e.preventDefault();e.stopPropagation();drop(e.dataTransfer.getData('text'),f.path)}}
-   el.append(r);if(dirF&&open.has(f.path))walk(f.path,d+1)}};
- walk('',0)}
-$('#tree').ondragover=e=>e.preventDefault();
-$('#tree').ondrop=e=>drop(e.dataTransfer.getData('text'),'');
-const drop=(s,dir)=>s&&mv(s,(dir?dir+'/':'')+s.split('/').pop());
-
-const mv=T(async(a,b)=>{
- if(a===b)return;
- if(b.startsWith(a+'/'))return alert('A folder cannot move into itself.');
- if(files.some(f=>f.path===b))return alert('Something with that name already exists.');
- const ch=[];files.filter(f=>f.type==='blob'&&(f.path===a||f.path.startsWith(a+'/'))).forEach(f=>ch.push({path:f.path,sha:null},{path:b+f.path.slice(a.length),sha:f.sha}));
- if(!ch.length)return;
- await commit(ch,'Move '+a+' to '+b);
- if(path&&(path===a||path.startsWith(a+'/'))){path=b+path.slice(a.length);$('#name').textContent=path}
- renderTree()});
-const ren=f=>{const n=prompt('New path (change the folder to move it)',f.path);if(n)mv(f.path,n.trim().replace(/^\/+|\/+$/g,''))};
-const del=T(async f=>{
- if(!confirm('Delete '+f.path+(f.type==='tree'?' and everything inside it':'')+'?'))return;
- await commit(files.filter(x=>x.type==='blob'&&(x.path===f.path||x.path.startsWith(f.path+'/'))).map(x=>({path:x.path,sha:null})),'Delete '+f.path);
- if(path&&(path===f.path||path.startsWith(f.path+'/'))){path=null;dirty=false;show()}});
-$('#nf').onclick=T(async()=>{
- let n=prompt('File path',(sel?sel+'/':'')+'new-note.md');if(!n)return;
- n=n.trim().replace(/^\/+/,'');if(!/\.md$/i.test(n))n+='.md';
- if(files.some(f=>f.path===n))return alert('That file already exists.');
- await commit([{path:n,b:b64('# '+n.split('/').pop().replace(/\.md$/i,'')+'\n')}],'Create '+n);
- n.split('/').slice(0,-1).reduce((p,s)=>{p=p?p+'/'+s:s;open.add(p);return p},'');await openFile(n)});
-$('#nd').onclick=T(async()=>{
- const n=prompt('Folder path',(sel?sel+'/':'')+'new-folder');if(!n)return;
- const p=n.trim().replace(/^\/+|\/+$/g,'');await commit([{path:p+'/.gitkeep',b:''}],'Create folder '+p);open.add(p)});
-$('#rf').onclick=T(load);
-
-/* search */
-async function idx(){const it=files.filter(isMd)[Symbol.iterator]();
- await Promise.all([...Array(6)].map(async()=>{for(const f of it)await getText(f.path,f.sha).catch(()=>{})}))}
-let st;$('#q').oninput=()=>{clearTimeout(st);st=setTimeout(T(async()=>{
- const q=$('#q').value.trim().toLowerCase();if(!q){renderTree();return}
- setS('Searching…');await idx();setS('');
- const el=$('#tree');el.innerHTML='';
- files.filter(isMd).forEach(f=>{
-  const t=cache[f.path]?.text||'',i=t.toLowerCase().indexOf(q);
-  if(i<0&&!f.path.toLowerCase().includes(q))return;
-  const r=document.createElement('div');r.className='row';
-  r.innerHTML='<span class="n">'+esc(f.path.replace(/\.md$/i,''))+(i>=0?'<small>'+esc(t.slice(Math.max(0,i-30),i+70).replace(/\s+/g,' '))+'</small>':'')+'</span>';
-  r.onclick=()=>openFile(f.path);el.append(r)});
- if(!el.children.length)el.innerHTML='<div class="row"><span class="n">No matches</span></div>'}),300)};
-
-/* editor */
-function show(){const o=!!path;$('#doc').hidden=$('#tb').hidden=!o||raw;$('#empty').hidden=o;
- $('#name').textContent=path||'';$('#sv').disabled=$('#mdb').disabled=!o;renderTree()}
-function setRaw(v){
- if(v===raw)return;
- if(v)ta.value=td.turndown(ed.innerHTML);else{ed.innerHTML=marked.parse(ta.value);fix()}
- raw=v;ed.hidden=v;ta.hidden=!v;$('#tb').hidden=v;$('#mdb').classList.toggle('on',v);hl()}
-function fix(){
- ed.querySelectorAll('input[type=checkbox]').forEach(c=>c.disabled=false);
- ed.querySelectorAll('img').forEach(async i=>{const s=i.getAttribute('src');
-  if(/^(https?:|blob:|data:)/.test(s))return;i.dataset.p=s;
-  try{i.src=URL.createObjectURL(await gh('/contents/'+enc(s.replace(/^\//,''))+'?ref='+branch,{t:'blob'}))}catch{}});
- hl()}
-const openFile=T(async p=>{
- if(dirty&&!confirm('Discard unsaved changes?'))return;
- const f=files.find(x=>x.path===p);setS('Loading…');
- const md=await getText(p,f.sha);
- path=p;dirty=false;raw=true;setRaw(false);
- ed.innerHTML=marked.parse(md);ta.value=md;fix();
- if(p==='glossar.md'){setRaw(true);ta.value=md}
- show();setS('');$('#side').classList.remove('open')});
-const getMd=()=>raw?ta.value:td.turndown(ed.innerHTML);
-const save=T(async()=>{if(!path)return;await commit([{path,b:b64(getMd())}],'Update '+path);dirty=false;setS('Saved')});
-const mark=()=>{dirty=true;setS('Unsaved');tip.hidden=true;clearTimeout(mark.t);mark.t=setTimeout(hl,400)};
-ed.oninput=ta.oninput=mark;
-ed.addEventListener('change',e=>{if(e.target.type==='checkbox'){e.target.toggleAttribute('checked',e.target.checked);mark()}});
-$('#sv').onclick=save;$('#mdb').onclick=()=>setRaw(!raw);
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save()}});
-addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
-ed.onkeydown=e=>{if(e.key!=='Tab')return;
- const c=getSelection().anchorNode?.parentElement?.closest('td,th');if(!c)return;e.preventDefault();
- const t=c.closest('table');let cs=[...t.querySelectorAll('th,td')],i=cs.indexOf(c)+1;
- if(i>=cs.length){const r=t.tBodies[0].insertRow();for(let k=0;k<c.parentElement.cells.length;k++)r.insertCell().innerHTML='<br>';cs=[...t.querySelectorAll('th,td')];mark()}
- getSelection().collapse(cs[i],0)};
-
-/* toolbar */
-$('#tb').onmousedown=e=>e.preventDefault();
-$('#tb').onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(!c)return;ed.focus();
- const x=(a,b)=>document.execCommand(a,false,b);
- ({b:()=>x('bold'),i:()=>x('italic'),h1:()=>x('formatBlock','h1'),h2:()=>x('formatBlock','h2'),h3:()=>x('formatBlock','h3'),p:()=>x('formatBlock','p'),
-  ul:()=>x('insertUnorderedList'),ol:()=>x('insertOrderedList'),
-  ck:()=>x('insertHTML','<ul><li><input type="checkbox">&nbsp;</li></ul>'),
-  tbl:()=>x('insertHTML','<table><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>'),
-  a:()=>{const u=prompt('Link URL','https://');if(u)x('createLink',u)},
-  img:()=>{const s=getSelection();saved=s.rangeCount?s.getRangeAt(0).cloneRange():null;$('#file').click()}})[c]();mark()};
-$('#file').onchange=T(async e=>{
- const f=e.target.files[0];if(!f)return;setS('Uploading…');
- const im=await createImageBitmap(f),s=Math.min(1,1600/im.width),cv=document.createElement('canvas');
- cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
- const p='images/'+Date.now()+'.jpg';
- await commit([{path:p,b:cv.toDataURL('image/jpeg',.85).split(',')[1]}],'Add image');
- ed.focus();if(saved){const g=getSelection();g.removeAllRanges();g.addRange(saved)}
- document.execCommand('insertHTML',false,'<img src="'+URL.createObjectURL(f)+'" data-p="/'+p+'" alt="">');
- e.target.value='';mark()});
-
-/* glossary */
-function parseGloss(t){
- gloss=[];t.split('\n').forEach(l=>{const m=l.match(/^\s*(?:[-*]\s*)?\**([^:*]+?)\**\s*:\s*(.+)$/);if(m)gloss.push([m[1].trim(),m[2].trim()])});
- gloss.sort((a,b)=>b[0].length-a[0].length);
- rx=gloss.length?new RegExp('(?<![\\p{L}\\p{N}])('+gloss.map(g=>g[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}])','giu'):null}
-function hl(){
- if(!window.Highlight)return;CSS.highlights.delete('gl');if(!rx||raw)return;
- const rs=[],w=document.createTreeWalker(ed,4);
- for(let n;n=w.nextNode();){rx.lastIndex=0;for(let m;m=rx.exec(n.data);){const r=new Range();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);rs.push(r)}}
- CSS.highlights.set('gl',new Highlight(...rs))}
-function hit(x,y){
- let n,o;if(document.caretPositionFromPoint){const p=document.caretPositionFromPoint(x,y);if(p){n=p.offsetNode;o=p.offset}}
- else{const r=document.caretRangeFromPoint(x,y);if(r){n=r.startContainer;o=r.startOffset}}
- if(!rx||!n||n.nodeType!==3||!ed.contains(n))return;
- rx.lastIndex=0;
- for(let m;m=rx.exec(n.data);){const r=new Range();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);
-  if([...r.getClientRects()].some(q=>x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom))return gloss.find(g=>g[0].toLowerCase()===m[0].toLowerCase())}}
-function tipAt(e){const g=hit(e.clientX,e.clientY);if(!g){tip.hidden=true;return}
- tip.innerHTML='<b>'+esc(g[0])+'</b><br>'+esc(g[1]);tip.hidden=false;
- tip.style.left=Math.max(8,Math.min(e.clientX,innerWidth-275))+'px';tip.style.top=e.clientY+20+'px'}
-ed.addEventListener('mousemove',tipAt);ed.addEventListener('click',tipAt);ed.addEventListener('mouseleave',()=>tip.hidden=true);
-
-/* repos and settings */
-function fillSel(){$('#rs').innerHTML=repos.map(r=>'<option>'+esc(r)+'</option>').join('');if(repos.includes(LS.cur))$('#rs').value=LS.cur}
-const sw=T(async r=>{
- if(dirty&&!confirm('Discard unsaved changes?')){$('#rs').value=cur;return}
- cur=r;LS.cur=r;branch=null;path=null;dirty=false;cache={};sel='';open=new Set();show();await load()});
-$('#rs').onchange=e=>sw(e.target.value);
-$('#gear').onclick=()=>{$('#tok').value=token;$('#rl').value=repos.join('\n');$('#dlg').showModal()};
-$('#no').onclick=()=>$('#dlg').close();
-$('#ok').onclick=()=>{
- token=$('#tok').value.trim();LS.tok=token;
- repos=$('#rl').value.split('\n').map(s=>s.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'')).filter(Boolean);
- LS.repos=JSON.stringify(repos);$('#dlg').close();fillSel();if(repos.length)sw($('#rs').value)};
-$('#menu').onclick=()=>$('#side').classList.toggle('open');
-show();
-if(!token||!repos.length)$('#gear').click();else{fillSel();sw($('#rs').value)}
-</script>
-</body></html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#121b21" />
+    <title>Ideenarchiv</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside id="left">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" class="logo" aria-hidden="true">
+            <circle cx="18" cy="18" r="11" />
+            <ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-35 18 18)" />
+            <circle cx="27" cy="7" r="2" fill="currentColor" />
+          </svg>
+          <div class="grow">
+            <small>IDEENARCHIV</small
+            ><select id="projects" aria-label="Projekt wählen"></select>
+          </div>
+          <button data-icon="Settings" id="settings" title="Einstellungen"></button>
+        </div>
+        <div class="search">
+          <i data-icon="Search"></i
+          ><input id="query" placeholder="Suchen" type="search" aria-label="Notizen durchsuchen" /><kbd
+            >Strg K</kbd
+          ><button id="filters" data-icon="SlidersHorizontal" title="Filter"></button>
+        </div>
+        <div id="options" hidden>
+          <select id="folder" aria-label="Ordner"></select
+          ><select id="phase" aria-label="Status"></select
+          ><select id="category" aria-label="Glossarkategorie"></select>
+        </div>
+        <nav id="nav" aria-label="Notizen"></nav>
+        <div class="sync">
+          <i data-icon="GitBranch"></i><span id="connection" class="grow">Kein Projekt</span
+          ><button data-icon="RefreshCw" id="reload" title="Von GitHub neu laden"></button>
+        </div>
+        <div class="resize" data-side="left"></div>
+      </aside>
+      <main>
+        <header>
+          <button id="toggleLeft" data-icon="PanelLeft" title="Navigation"></button>
+          <div id="tabs"></div>
+          <button id="focus" data-icon="Maximize" title="Fokusmodus"></button
+          ><button id="toggleRight" data-icon="PanelRight" title="Details"></button>
+        </header>
+        <div id="actions" hidden>
+          <button id="star" data-icon="Star" title="Favorit"></button>
+          <div class="grow" id="crumb"></div>
+          <button id="history" data-icon="History" title="Versionsverlauf"></button>
+          <button id="reset" title="Lokale Änderungen zurücksetzen" data-icon="RotateCcw">
+            <span>Zurücksetzen</span>
+          </button>
+          <button id="edit" class="outline" data-icon="Pencil">Bearbeiten</button>
+          <button id="save" class="primary" data-icon="Save">Speichern</button>
+        </div>
+        <div id="tools" hidden></div>
+        <div id="notice" hidden></div>
+        <div id="scroll">
+          <div id="content">
+            <div id="meta" hidden>
+              <span class="dot"></span
+              ><select id="status" aria-label="Notizstatus"></select
+              ><span id="stats"></span>
+            </div>
+            <article id="ed" spellcheck="true" hidden></article>
+            <textarea id="raw" aria-label="Markdown" spellcheck="false" hidden></textarea>
+            <div id="special"></div>
+          </div>
+        </div>
+        <footer>
+          <span id="feedback" role="status"></span>
+          <div class="grow"></div>
+          <button id="full" title="Vollbild" data-icon="Maximize">Vollbild</button>
+        </footer>
+      </main>
+      <aside id="right">
+        <div class="resize" data-side="right"></div>
+        <div class="rightHead">
+          <strong>Details</strong><button id="closeRight" data-icon="X" title="Details schließen"></button>
+        </div>
+        <div id="inspector"></div>
+      </aside>
+      <div id="shade"></div>
+    </div>
+    <div id="tip" hidden></div>
+    <div id="context" hidden></div>
+    <input type="file" id="file" accept="image/*" hidden />
+    <dialog id="modal">
+      <div class="dialogHead">
+        <h2 id="modalTitle"></h2>
+        <button id="dismiss" data-icon="X" title="Schließen"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="vendor/marked.min.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="vendor/turndown.js"></script>
+    <script src="vendor/turndown-plugin-gfm.js"></script>
+    <script src="vendor/diff.min.js"></script>
+    <script src="vendor/icons.js"></script>
+    <script src="model.js"></script>
+    <script src="github.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
