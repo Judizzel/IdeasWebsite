@@ -96,7 +96,7 @@ class Project {
           }[r.status] || 'Anfrage fehlgeschlagen'),
       );
     }
-    return raw === 'image' ? r.blob() : raw ? r.text() : r.json();
+    return raw === 'image' || raw === 'blob' ? r.blob() : raw ? r.text() : r.json();
   }
   async snapshot() {
     const head = (await this.api('/git/ref/heads/' + enc(this.branch))).object.sha;
@@ -145,6 +145,9 @@ class Project {
   }
   read(p, ref) {
     return this.api('/contents/' + enc(p) + '?ref=' + encodeURIComponent(ref), 'GET', null, 'text');
+  }
+  blob(p) {
+    return this.api('/contents/' + enc(p) + '?ref=' + encodeURIComponent(this.head), 'GET', null, 'blob');
   }
   async image(src, p) {
     if (/^https?:\/\//i.test(src)) return src;

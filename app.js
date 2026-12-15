@@ -28,7 +28,30 @@ let repos = stored('repos', []),
 const tasks = ':tasks',
   text = () => project?.text(current) ?? '',
   dirty = () => project?.drafts.has(current);
-const hasDoc = () => !!current && current !== tasks;
+const hasDoc = () =>
+  !!current &&
+  current !== tasks &&
+  (current === glossary || md(project?.file(current)) || project?.drafts.has(current));
+const extension = (path) => leaf(path).split('.').pop().toLowerCase();
+const codeTypes = new Set(
+  (
+    'anim asm asmdef asset c cc cginc compute controller cpp cs css csv go h hpp html java js json jsx kt lua m mat meta mm php pl prefab py rb rs sass sh shader shadergraph sql swift ts tsx txt unity uss uxml vb xml yaml yml'
+  ).split(' '),
+);
+const imageTypes = new Set('avif bmp gif ico jpeg jpg png svg tif tiff webp'.split(' '));
+const audioTypes = new Set('aac flac m4a mp3 ogg opus wav wma'.split(' '));
+const videoTypes = new Set('avi m4v mkv mov mp4 mpeg mpg webm wmv'.split(' '));
+const modelTypes = new Set('blend fbx glb'.split(' '));
+const fileKind = (path) => {
+  const ext = extension(path);
+  if (imageTypes.has(ext)) return 'image';
+  if (audioTypes.has(ext)) return 'audio';
+  if (videoTypes.has(ext)) return 'video';
+  if (ext === 'pdf') return 'pdf';
+  if (modelTypes.has(ext)) return 'model';
+  if (codeTypes.has(ext) || ext === 'gltf' || ext === 'obj' || ext === 'mtl') return 'text';
+  return 'download';
+};
 const isGloss = () => current === glossary;
 const item = (p, label = nameOf(p), k = 'FileText') => btn(k, label, 'class="item" data-go="' + esc(p) + '"');
 const compact = (k, label, attr = '') => btn(k, label, attr, false);
@@ -119,7 +142,7 @@ async function loadProject(repo, go, keep = false) {
     lookup = '';
     needle = '';
     if (!keep) current = '';
-    const exists = (p) => p === tasks || project.paths.includes(p);
+    const exists = (p) => p === tasks || project.paths.includes(p) || !!project.file(p);
     for (const key of ['stars', 'recent']) ui[key] = ui[key].filter(exists);
     if (!keep) resetFilters();
     renderProjects();
@@ -131,19 +154,20 @@ async function loadProject(repo, go, keep = false) {
     const target = go !== undefined ? go : ui.active;
     ls.cur = repo;
     $('#connection').textContent =
-      project.branch + '  ·  ' + (project.offline ? 'Offline' : project.paths.length + ' Notizen');
+      project.branch +
+      '  ·  ' +
+      (project.offline ? 'Offline' : project.files.filter((f) => f.type === 'blob').length + ' Dateien');
     $('#connection').title = repo;
     const available = project.paths.filter((p) => project.text(p) !== undefined);
     const fallback =
       available.find((p) => nameOf(p) === 'Übersicht') ||
       available.find((p) => p !== glossary) ||
       available[0] ||
+      project.files.find((f) => f.type === 'blob')?.path ||
       '';
-    openNote(
-      target && (target === tasks || available.includes(target)) ? target : fallback,
-      '',
-      keep && current === target ? mode : 'read',
-    );
+    const targetExists =
+      target && (target === tasks || available.includes(target) || !!project.file(target));
+    openNote(targetExists ? target : fallback, '', keep && current === target ? mode : 'read');
     if (project.offline) toast('Offline-Kopie geöffnet. ' + project.reason);
     else if (project.missing.length) toast(project.missing.length + ' Notizen konnten nicht geladen werden.');
     else if (project.full) toast('Speicher knapp. Offline-Kopie unvollständig.');
@@ -163,7 +187,7 @@ function reveal(p) {
 function openNote(p, query = '', view = 'read') {
   if (!project) return;
   if (unsafe && p !== current) return toast('Speicher voll. Den aktuellen Entwurf bitte zuerst sichern.');
-  if (p && p !== tasks && project.text(p) === undefined) {
+  if (p && p !== tasks && !project.file(p) && project.text(p) === undefined) {
     toast('Datei ist nicht verfügbar. Bitte neu laden.');
     return;
   }
@@ -212,7 +236,7 @@ function row(p, level = 0, folder = false, info = '', kind = '') {
     'px" data-row="' +
     esc(p) +
     '" draggable="' +
-    (p !== tasks && p !== glossary && !!project.file(p)) +
+    (p !== tasks && p !== glossary && !!md(project.file(p))) +
     '"><button title="' +
     esc(p === tasks ? label : p) +
     '" ' +
@@ -251,6 +275,19 @@ function navigation() {
   $('#filters').classList.toggle('on', active || !$('#options').hidden);
   if (active) {
     results = searchNotes(index, f);
+    if (f.q && !f.phase && !f.category) {
+      results.push(
+        ...project.files
+          .filter(
+            (file) =>
+              file.type === 'blob' &&
+              !md(file) &&
+              (!f.folder || under(file.path, f.folder)) &&
+              file.path.toLocaleLowerCase().includes(f.q.toLocaleLowerCase()),
+          )
+          .map((file) => ({ path: file.path, snippet: file.path, score: 2, query: '' })),
+      );
+    }
     nav.innerHTML =
       '<div class="sectionTitle"><span class="grow">' +
       results.length +
@@ -269,7 +306,7 @@ function navigation() {
   results = [];
   const children = new Map();
   for (const x of project.files) {
-    if (x.path === 'images' || x.path === glossary || (!md(x) && x.type !== 'tree')) continue;
+    if (x.path === glossary) continue;
     const key = parent(x.path);
     if (!children.has(key)) children.set(key, []);
     children.get(key).push(x);
@@ -359,7 +396,15 @@ function details() {
     panel.innerHTML =
       block(
         'Projekt',
-        hint(project.repo) + hint(project.paths.length + ' Notizen · ' + g.list.length + ' Begriffe'),
+        hint(project.repo) +
+          hint(
+            project.files.filter((file) => file.type === 'blob').length +
+              ' Dateien · ' +
+              project.paths.length +
+              ' Notizen · ' +
+              g.list.length +
+              ' Begriffe',
+          ),
       ) + block('Zuletzt geöffnet', ui.recent.map((p) => item(p)).join(''));
     return;
   }
@@ -628,9 +673,12 @@ function renderPage() {
     sp.innerHTML =
       '<h1>' +
       esc(project.repo.split('/')[1]) +
-      '</h1><p>Öffne eine Notiz im Verzeichnis oder lege eine neue an.</p>' +
+      '</h1><p>Öffne eine Datei im Verzeichnis' +
+      (project.paths.length ? ' oder lege eine neue Notiz an.' : '.') +
+      '</p>' +
       btn('FilePlus2', 'Neue Notiz', 'data-new="file" class="primary"');
   else if (current === tasks) sp.innerHTML = renderTasks();
+  else if (!doc) renderFile(current, sp);
   else if (mode === 'raw') raw.value = bodyOf(text());
   else if (isGloss()) {
     sp.innerHTML = renderGloss();
@@ -644,6 +692,122 @@ function renderPage() {
   refreshControls();
   details();
   highlight();
+}
+async function renderFile(path, target) {
+  const file = project.file(path),
+    kind = fileKind(path),
+    limit = kind === 'text' ? 1024 * 1024 : 25 * 1024 * 1024;
+  const githubFile = document.createElement('a');
+  githubFile.className = 'downloadFile';
+  githubFile.href =
+    'https://github.com/' +
+    project.repo +
+    '/blob/' +
+    encodeURIComponent(project.branch) +
+    '/' +
+    path.split('/').map(encodeURIComponent).join('/');
+  githubFile.target = '_blank';
+  githubFile.rel = 'noopener noreferrer';
+  githubFile.textContent = 'Auf GitHub öffnen';
+  target.innerHTML =
+    '<h1>' +
+    esc(leaf(path)) +
+    '</h1><p class="muted filePath">' +
+    esc(path) +
+    '</p><p class="muted">' +
+    esc(kind === 'model' ? '3D-Modell' : kind.toUpperCase()) +
+    ' · ' +
+    esc(file.size < 1024 ? file.size + ' B' : (file.size / 1024 / 1024).toFixed(2) + ' MB') +
+    '</p><div id="filePreview" class="filePreview">Datei wird geladen …</div>';
+  const preview = $('#filePreview');
+  if (!file || file.size > limit) {
+    preview.textContent = file
+      ? 'Die Datei ist zu groß für die Vorschau. Öffne sie auf GitHub, um sie herunterzuladen.'
+      : 'Datei nicht verfügbar.';
+    if (file) preview.append(githubFile);
+    return;
+  }
+  try {
+    const blob = await project.blob(path);
+    if (!preview.isConnected || current !== path) return;
+    if (kind === 'text') {
+      const pre = document.createElement('pre');
+      pre.className = 'sourcePreview';
+      pre.textContent = await blob.text();
+      preview.replaceChildren(pre, githubFile);
+    } else {
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      const download = document.createElement('a');
+      download.className = 'button outline downloadFile';
+      download.href = url;
+      download.download = leaf(path);
+      download.textContent = 'Datei herunterladen';
+      if (kind === 'image') {
+        const image = document.createElement('img');
+        image.className = 'assetImage';
+        image.alt = leaf(path);
+        image.src = url;
+        preview.replaceChildren(image, download);
+      } else if (kind === 'audio') {
+        const audio = document.createElement('audio');
+        audio.controls = true;
+        audio.src = url;
+        preview.replaceChildren(audio, download);
+      } else if (kind === 'video') {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.src = url;
+        preview.replaceChildren(video, download);
+      } else if (kind === 'pdf') {
+        const frame = document.createElement('iframe');
+        frame.title = leaf(path);
+        frame.src = url;
+        frame.className = 'pdfPreview';
+        preview.replaceChildren(frame, download);
+      } else if (kind === 'model' && extension(path) === 'glb') {
+        try {
+          await showModel(preview, url, download);
+        } catch (error) {
+          preview.textContent = error.message;
+          preview.append(download);
+        }
+      } else {
+        preview.innerHTML =
+          '<p>Für dieses Format ist keine direkte Vorschau verfügbar. Du kannst die Datei herunterladen und lokal öffnen.</p>';
+        preview.append(download);
+      }
+    }
+  } catch (error) {
+    if (preview.isConnected && current === path)
+      preview.textContent = 'Vorschau konnte nicht geladen werden: ' + error.message;
+  }
+}
+async function showModel(preview, url, download) {
+  if (!customElements.get('model-viewer')) {
+    if (!showModel.ready)
+      showModel.ready = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js';
+        script.onload = resolve;
+        script.onerror = () => reject(Error('3D-Vorschau konnte nicht geladen werden.'));
+        document.head.append(script);
+      }).catch((error) => {
+        showModel.ready = null;
+        throw error;
+      });
+    await showModel.ready;
+    await customElements.whenDefined('model-viewer');
+  }
+  if (!preview.isConnected) return;
+  const viewer = document.createElement('model-viewer');
+  viewer.setAttribute('camera-controls', '');
+  viewer.setAttribute('auto-rotate', '');
+  viewer.setAttribute('alt', '3D-Modell ' + leaf(current));
+  viewer.src = url;
+  viewer.className = 'modelPreview';
+  preview.replaceChildren(viewer, download);
 }
 async function loadImage(img) {
   const src = img.dataset.p;
@@ -1002,7 +1166,12 @@ function star(p) {
 $('#star').onclick = () => star(current);
 function context(p, x, y) {
   const f = project.file(p),
-    dir = f?.type === 'tree';
+    dir = f?.type === 'tree',
+    editable = dir
+      ? project.files
+          .filter((file) => file.type === 'blob' && under(file.path, p))
+          .every((file) => md(file))
+      : md(f);
   ctx.innerHTML =
     (!dir
       ? btn(
@@ -1015,7 +1184,7 @@ function context(p, x, y) {
       ? btn('FilePlus2', 'Neue Notiz', 'data-act="file" class="item"') +
         btn('FolderPlus', 'Neuer Ordner', 'data-act="folder" class="item"')
       : '') +
-    (f && p !== glossary
+    (editable && f && p !== glossary
       ? btn('Pencil', 'Umbenennen / bewegen', 'data-act="rename" class="item"') +
         btn('Trash2', 'Löschen', 'data-act="remove" class="item danger"')
       : '');
