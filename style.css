@@ -640,6 +640,37 @@ article img {
   border: 1px solid var(--line);
   border-radius: 9px;
 }
+.fbxShell {
+  width: 100%;
+}
+.fbxControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.fbxControls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.fbxControls input {
+  accent-color: var(--gold);
+}
+.fbxSurface {
+  width: 100%;
+  height: min(65vh, 620px);
+  min-height: 280px;
+  overflow: hidden;
+  background: #0e171c;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.fbxSurface canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .downloadFile {
   display: inline-flex;
   align-items: center;

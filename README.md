@@ -21,7 +21,7 @@ Token, Entwürfe und Offline-Kopien liegen im Browserprofil. Nur auf einem eigen
 
 ## Repository-Dateien
 
-Im Verzeichnis werden alle Dateien angezeigt. Markdown-Dateien behalten die Notizfunktionen; andere Dateien werden nur gelesen und nicht auf GitHub bearbeitet. Quellcode und Unity-Textdateien (etwa `.cs`, `.unity`, `.prefab` und `.asset`) erscheinen als Textvorschau. Bilder, Audio, Video und PDFs werden direkt angezeigt bzw. abgespielt. `.glb`-Modelle lassen sich interaktiv drehen; diese Vorschau lädt den Model Viewer bei Bedarf von Google. Andere 3D- und Binärformate lassen sich über GitHub öffnen oder herunterladen. Vorschauen sind auf 1 MiB für Text und 25 MiB für andere Dateien begrenzt.
+Im Verzeichnis werden alle Dateien angezeigt. Markdown-Dateien behalten die Notizfunktionen; andere Dateien werden nur gelesen und nicht auf GitHub bearbeitet. Quellcode und Unity-Textdateien (etwa `.cs`, `.unity`, `.prefab` und `.asset`) erscheinen als Textvorschau. Bilder, Audio, Video und PDFs werden direkt angezeigt bzw. abgespielt. `.glb`- und `.fbx`-Modelle lassen sich interaktiv drehen; die FBX-Vorschau kann passende Texturen aus demselben Ordner anhand von Suffixen wie `_albedo`, `_normal` und `_height` anwenden. Dafür werden Three.js-Module bei Bedarf von jsDelivr geladen. Blender-Dateien (`.blend`) lassen sich nicht direkt im Browser darstellen; exportiere sie als FBX oder GLB. Andere Binärformate lassen sich über GitHub öffnen oder herunterladen. Vorschauen sind auf 1 MiB für Text und 25 MiB für andere Dateien begrenzt.
 
 ## Glossar
 
