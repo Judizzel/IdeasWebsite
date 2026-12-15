@@ -871,14 +871,30 @@ async function showFbx(preview, path, blob, download) {
   scene.add(model);
   const bounds = new THREE.Box3().setFromObject(model),
     center = bounds.getCenter(new THREE.Vector3()),
-    size = bounds.getSize(new THREE.Vector3()),
-    radius = Math.max(size.length() * 0.7, 0.1);
-  model.position.sub(center);
-  camera.position.set(radius * 1.5, radius, radius * 1.8);
+    sphere = bounds.getBoundingSphere(new THREE.Sphere()),
+    radius = Number.isFinite(sphere.radius) ? Math.max(sphere.radius, 0.1) : 1,
+    aspect = surface.clientWidth / Math.max(surface.clientHeight, 1),
+    halfFov = THREE.MathUtils.degToRad(camera.fov / 2),
+    horizontalHalfFov = Math.atan(Math.tan(halfFov) * Math.max(aspect, 0.01)),
+    distance = (radius / Math.sin(Math.min(halfFov, horizontalHalfFov))) * 1.2;
+  let meshCount = 0;
+  model.traverse((object) => {
+    if (!object.isMesh) return;
+    meshCount++;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      material.side = THREE.DoubleSide;
+      material.needsUpdate = true;
+    }
+  });
+  if (!meshCount) status.textContent = 'Die FBX-Datei enthält keine Mesh-Geometrie.';
+  camera.aspect = aspect;
+  camera.position
+    .copy(center)
+    .addScaledVector(new THREE.Vector3(1, 0.8, 1).normalize(), distance);
   camera.near = Math.max(radius / 1000, 0.001);
-  camera.far = Math.max(radius * 100, 100);
+  camera.far = Math.max(distance + radius * 3, 100);
   camera.updateProjectionMatrix();
-  orbit.target.set(0, 0, 0);
+  orbit.target.copy(center);
   orbit.minDistance = radius * 0.05;
   orbit.maxDistance = radius * 20;
   orbit.update();
@@ -972,7 +988,7 @@ async function showFbx(preview, path, blob, download) {
           }
           material.needsUpdate = true;
         }
-        status.textContent = 'Texturen angewendet';
+        status.textContent = 'Texturen angewendet · ' + meshCount + ' Meshes';
       } else {
         for (const state of materialState) {
           const { material, ...properties } = state;
