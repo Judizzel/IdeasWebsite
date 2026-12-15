@@ -102,7 +102,35 @@ class Project {
     const head = (await this.api('/git/ref/heads/' + enc(this.branch))).object.sha;
     const { tree, truncated, sha } = await this.api('/git/trees/' + head + '?recursive=1');
     if (truncated) throw Error('Das Projekt ist für einen vollständigen Verzeichnisabruf zu groß.');
-    return { head, treeSha: sha, files: tree.filter((f) => f.type !== 'commit') };
+    let files = tree.filter((f) => f.type !== 'commit');
+    if (!files.some((f) => f.type === 'blob') && files.some((f) => f.type === 'tree'))
+      files = await this.contentsTree(head);
+    return { head, treeSha: sha, files };
+  }
+  async contentsTree(ref) {
+    const files = [],
+      dirs = [];
+    const add = (entries) => {
+      if (!Array.isArray(entries)) throw Error('GitHub hat ein ungültiges Verzeichnis geliefert.');
+      for (const entry of entries) {
+        if (entry.type === 'dir') {
+          files.push({ path: entry.path, type: 'tree', sha: entry.sha });
+          dirs.push(entry.path);
+        } else if (entry.type === 'file' || entry.type === 'symlink') {
+          files.push({ path: entry.path, type: 'blob', sha: entry.sha, size: entry.size });
+        }
+      }
+    };
+    const query = '?ref=' + encodeURIComponent(ref);
+    add(await this.api('/contents' + query));
+    const worker = async () => {
+      while (dirs.length) {
+        const path = dirs.shift();
+        add(await this.api('/contents/' + enc(path) + query));
+      }
+    };
+    await Promise.all(Array.from({ length: 5 }, worker));
+    return files;
   }
   async load() {
     const cache = stored(this.key + 'snapshot', null);

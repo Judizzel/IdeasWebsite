@@ -24,6 +24,7 @@ let project,
 let repos = stored('repos', []),
   token = ls.tok || '',
   urls = [],
+  viewerCleanups = [],
   uploadRange;
 const tasks = ':tasks',
   text = () => project?.text(current) ?? '',
@@ -669,6 +670,8 @@ function renderPage() {
   ed.replaceChildren();
   const sp = $('#special');
   sp.innerHTML = '';
+  for (const cleanup of viewerCleanups) cleanup();
+  viewerCleanups = [];
   if (!current)
     sp.innerHTML =
       '<h1>' +
@@ -772,9 +775,20 @@ async function renderFile(path, target) {
           preview.textContent = error.message;
           preview.append(download);
         }
+      } else if (kind === 'model' && extension(path) === 'fbx') {
+        try {
+          await showFbx(preview, path, blob, download);
+        } catch (error) {
+          preview.textContent = '3D-Vorschau konnte nicht geladen werden: ' + error.message;
+          preview.append(download);
+        }
       } else {
         preview.innerHTML =
-          '<p>Für dieses Format ist keine direkte Vorschau verfügbar. Du kannst die Datei herunterladen und lokal öffnen.</p>';
+          '<p>' +
+          (extension(path) === 'blend'
+            ? 'Blender-Dateien können im Browser nicht direkt dargestellt werden. Exportiere das Modell als FBX oder GLB für eine 3D-Vorschau.'
+            : 'Für dieses Format ist keine direkte Vorschau verfügbar. Du kannst die Datei herunterladen und lokal öffnen.') +
+          '</p>';
         preview.append(download);
       }
     }
@@ -782,6 +796,198 @@ async function renderFile(path, target) {
     if (preview.isConnected && current === path)
       preview.textContent = 'Vorschau konnte nicht geladen werden: ' + error.message;
   }
+}
+async function showFbx(preview, path, blob, download) {
+  const [THREE, { FBXLoader }, { OrbitControls }] = await Promise.all([
+    import('three'),
+    import('three/addons/loaders/FBXLoader.js'),
+    import('three/addons/controls/OrbitControls.js'),
+  ]);
+  if (!preview.isConnected || current !== path) return;
+  const directory = parent(path),
+    stem = leaf(path).replace(/\.[^.]+$/, '').toLowerCase(),
+    maps = new Map([
+      ['color', /\b(?:albedo|base.?color|diffuse|diff|color|material)\b/i],
+      ['normal', /\b(?:normal|norm|nrm)\b/i],
+      ['height', /\b(?:height|displacement|disp|bump)\b/i],
+      ['roughness', /\brough(?:ness)?\b/i],
+      ['metalness', /\b(?:metallic|metalness|metal)\b/i],
+      ['ao', /\b(?:ambient.?occlusion|occlusion|ao)\b/i],
+    ]),
+    textures = project.files
+      .filter(
+        (file) =>
+          parent(file.path) === directory &&
+          imageTypes.has(extension(file.path)) &&
+          file.size <= 25 * 1024 * 1024,
+      )
+      .map((file) => {
+        const name = leaf(file.path).replace(/\.[^.]+$/, ''),
+          separator = name.toLowerCase().startsWith(stem) ? name.slice(stem.length, stem.length + 1) : '',
+          suffix = /[-_.\s]/.test(separator) ? name.slice(stem.length + 1) : '';
+        if (!suffix) return null;
+        const role = [...maps].find(([, pattern]) => pattern.test(suffix))?.[0];
+        return role ? { path: file.path, role } : null;
+      })
+      .filter(Boolean);
+  const shell = document.createElement('div');
+  shell.className = 'fbxShell';
+  const controls = document.createElement('div');
+  controls.className = 'fbxControls';
+  const label = document.createElement('label');
+  const toggle = document.createElement('input');
+  toggle.type = 'checkbox';
+  toggle.disabled = !textures.length;
+  label.append(toggle, document.createTextNode(' Texturen aus gleichem Ordner verwenden'));
+  const status = document.createElement('span');
+  status.className = 'muted';
+  status.textContent = textures.length ? textures.length + ' passende Textur(en) gefunden' : 'Keine passenden Texturen gefunden';
+  controls.append(label, status);
+  const surface = document.createElement('div');
+  surface.className = 'fbxSurface';
+  surface.setAttribute('role', 'img');
+  surface.setAttribute('aria-label', 'Interaktive 3D-Vorschau von ' + leaf(path));
+  shell.append(controls, surface, download);
+  preview.replaceChildren(shell);
+  const manager = new THREE.LoadingManager();
+  manager.onError = () => {
+    status.textContent = 'Einige im FBX referenzierte Texturen konnten nicht geladen werden.';
+  };
+  const model = new FBXLoader(manager).parse(await blob.arrayBuffer(), '');
+  if (!preview.isConnected || current !== path) return;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  surface.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0e171c);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x52616a, 2));
+  const light = new THREE.DirectionalLight(0xffffff, 2.5);
+  light.position.set(4, 8, 6);
+  scene.add(light);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100000);
+  const orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.enableDamping = true;
+  scene.add(model);
+  const bounds = new THREE.Box3().setFromObject(model),
+    center = bounds.getCenter(new THREE.Vector3()),
+    size = bounds.getSize(new THREE.Vector3()),
+    radius = Math.max(size.length() * 0.7, 0.1);
+  model.position.sub(center);
+  camera.position.set(radius * 1.5, radius, radius * 1.8);
+  camera.near = Math.max(radius / 1000, 0.001);
+  camera.far = Math.max(radius * 100, 100);
+  camera.updateProjectionMatrix();
+  orbit.target.set(0, 0, 0);
+  orbit.minDistance = radius * 0.05;
+  orbit.maxDistance = radius * 20;
+  orbit.update();
+  const materialState = [];
+  model.traverse((object) => {
+    if (!object.isMesh) return;
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      materialState.push({
+        material,
+        map: material.map,
+        normalMap: material.normalMap,
+        bumpMap: material.bumpMap,
+        roughnessMap: material.roughnessMap,
+        metalnessMap: material.metalnessMap,
+        aoMap: material.aoMap,
+        bumpScale: material.bumpScale,
+      });
+    }
+  });
+  let disposed = false;
+  const resize = () => {
+    if (disposed) return;
+    const { width, height } = surface.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(surface);
+  resize();
+  renderer.setAnimationLoop(() => {
+    orbit.update();
+    renderer.render(scene, camera);
+  });
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    observer.disconnect();
+    renderer.setAnimationLoop(null);
+    orbit.dispose();
+    model.traverse((object) => {
+      object.geometry?.dispose();
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        if (!material) continue;
+        for (const value of Object.values(material))
+          if (value?.isTexture) value.dispose();
+        material.dispose();
+      }
+    });
+    renderer.dispose();
+  };
+  viewerCleanups.push(cleanup);
+  toggle.onchange = async () => {
+    toggle.disabled = true;
+    try {
+      if (toggle.checked) {
+        status.textContent = 'Texturen werden geladen …';
+        const loaded = await Promise.all(
+          textures.map(async ({ path: texturePath, role }) => {
+            const textureBlob = await project.blob(texturePath);
+            if (!preview.isConnected || current !== path) return null;
+            const url = URL.createObjectURL(textureBlob);
+            urls.push(url);
+            const texture = await new THREE.TextureLoader().loadAsync(url);
+            texture.flipY = false;
+            texture.colorSpace = role === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+            texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            return { role, texture };
+          }),
+        );
+        if (!preview.isConnected || current !== path) return;
+        const byRole = new Map(loaded.filter(Boolean).map(({ role, texture }) => [role, texture]));
+        for (const { material } of materialState) {
+          if (byRole.has('color') && 'map' in material) material.map = byRole.get('color');
+          if (byRole.has('normal') && 'normalMap' in material) material.normalMap = byRole.get('normal');
+          if (byRole.has('height') && 'bumpMap' in material) {
+            material.bumpMap = byRole.get('height');
+            material.bumpScale = radius * 0.025;
+          }
+          if (byRole.has('roughness') && 'roughnessMap' in material)
+            material.roughnessMap = byRole.get('roughness');
+          if (byRole.has('metalness') && 'metalnessMap' in material)
+            material.metalnessMap = byRole.get('metalness');
+          if (byRole.has('ao') && 'aoMap' in material) {
+            material.aoMap = byRole.get('ao');
+            model.traverse((object) => {
+              if (object.isMesh && object.geometry.attributes.uv && !object.geometry.attributes.uv2)
+                object.geometry.setAttribute('uv2', object.geometry.attributes.uv);
+            });
+          }
+          material.needsUpdate = true;
+        }
+        status.textContent = 'Texturen angewendet';
+      } else {
+        for (const state of materialState) {
+          const { material, ...properties } = state;
+          Object.assign(material, properties);
+          material.needsUpdate = true;
+        }
+        status.textContent = textures.length + ' passende Textur(en) gefunden';
+      }
+    } catch (error) {
+      toggle.checked = false;
+      status.textContent = 'Texturen konnten nicht geladen werden: ' + error.message;
+    } finally {
+      toggle.disabled = !textures.length;
+    }
+  };
 }
 async function showModel(preview, url, download) {
   if (!customElements.get('model-viewer')) {
