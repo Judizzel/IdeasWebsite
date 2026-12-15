@@ -640,7 +640,7 @@ function renderPage() {
     for (const c of $$('#ed input')) c.disabled = mode !== 'edit';
     for (const img of $$('#ed img')) loadImage(img);
   }
-  document.title = (current ? names(current) + ' · ' : '') + project.repo.split('/').pop();
+  document.title = (current ? names(current) + ' · ' : '') + project.repo.split('/').pop() + ' · Orbit';
   refreshControls();
   details();
   highlight();
@@ -1352,7 +1352,7 @@ $$('[data-icon]').forEach((el) => {
 layout();
 renderProjects();
 $('#special').innerHTML =
-  '<h1>Ideenarchiv</h1><p>Verbinde dein GitHub-Projekt, um deine Notizen zu öffnen.</p>' +
+  '<h1>Orbit</h1><p>Verbinde dein GitHub-Projekt, um deine Notizen zu öffnen.</p>' +
   btn('GitBranch', 'Projekt verbinden', 'id="connect" class="primary"');
 $('#connect').onclick = settings;
 if (repos.length) run(() => loadProject(repos.includes(ls.cur) ? ls.cur : repos[0]))();

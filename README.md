@@ -1,6 +1,6 @@
-# Ideenarchiv
+# Orbit
 
-IdeasWebsite öffnet Markdown-Notizen aus GitHub-Repositories. Die Seite läuft als statische Website ohne Build-Schritt. Alle Dateien in diesem Ordner einschließlich `vendor/` gehören zur Website. Die Notizen bleiben im jeweiligen separaten Repository.
+Orbit öffnet Markdown-Notizen aus GitHub-Repositories. Die Seite läuft als statische Website ohne Build-Schritt. Alle Dateien in diesem Ordner einschließlich `vendor/` gehören zur Website. Die Notizen bleiben im jeweiligen separaten Repository.
 
 ## Einrichtung
 
