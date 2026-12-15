@@ -23,7 +23,7 @@ const leaf = (p) => p.split('/').pop(),
   nameOf = (p) => (p === 'glossar.md' ? 'Glossar' : leaf(p).replace(/\.md$/i, '')),
   parent = (p) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
 const under = (p, root) => p === root || p.startsWith(root + '/'),
-  md = (f) => f.type === 'blob' && /\.md$/i.test(f.path);
+  md = (f) => f?.type === 'blob' && /\.md$/i.test(f.path);
 const glossary = 'glossar.md',
   states = ['Idee', 'Entwurf', 'Festgelegt', 'Implementiert', 'Zurückgestellt'];
 const colors = ['#8aa1ab', '#ba9eec', '#e5bb77', '#87cdb8', '#7cbcf2', '#9ea4a9'];

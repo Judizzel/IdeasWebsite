@@ -1,23 +1,27 @@
 # Orbit
 
-Orbit öffnet Markdown-Notizen aus GitHub-Repositories. Die Seite läuft als statische Website ohne Build-Schritt. Alle Dateien in diesem Ordner einschließlich `vendor/` gehören zur Website. Die Notizen bleiben im jeweiligen separaten Repository.
+Orbit öffnet Markdown-Notizen und zeigt Dateien aus GitHub-Repositories an. Die Seite läuft als statische Website ohne Build-Schritt. Alle Dateien in diesem Ordner einschließlich `vendor/` gehören zur Website. Die Notizen und Assets bleiben in den jeweiligen separaten Repositories.
 
 ## Einrichtung
 
-Unter **Einstellungen** pro Zeile ein Projekt im Format `Benutzer/Projekt` eintragen. Für private Projekte und zum Speichern benötigt die Seite einen GitHub-Token mit Zugriff auf die Inhalte der ausgewählten Repositories. Für Änderungen ist Schreibzugriff nötig. Vorhandene Projekteinstellungen der alten Seite werden übernommen.
+Unter **Einstellungen** pro Zeile ein Repository im Format `Benutzer/Projekt` eintragen. So lassen sich etwa ein Ideen-, Asset- und Unity-Repository parallel verbinden. Für private Projekte benötigt die Seite einen GitHub-Token mit Lesezugriff auf die ausgewählten Repositories; zum Speichern von Markdown-Notizen ist Schreibzugriff nötig. Vorhandene Projekteinstellungen der alten Seite werden übernommen.
 
 Token, Entwürfe und Offline-Kopien liegen im Browserprofil. Nur auf einem eigenen Gerät verwenden. Das Löschen der Websitedaten entfernt auch ungespeicherte Entwürfe. Der Offline-Start benötigt HTTPS oder localhost und mindestens einen erfolgreichen Online-Aufruf. Bilder stehen nach dem ersten Anzeigen im Cache zur Verfügung, solange der Browser sie aufbewahrt.
 
 ## Notizen
 
 - **Strg + K** öffnet die Suche. Eingabe bestätigt den ersten Treffer. Die Filter berücksichtigen Ordner, Status und Glossarkategorie.
-- Mit einem Rechtsklick oder über das Drei-Punkte-Menü lassen sich Dateien und Ordner umbenennen, verschieben oder löschen. Drag-and-drop verschiebt einen Eintrag in einen Ordner. Diese Dateiaktionen wirken sofort auf GitHub.
+- Mit einem Rechtsklick oder über das Drei-Punkte-Menü lassen sich Markdown-Dateien und reine Notizordner umbenennen, verschieben oder löschen. Drag-and-drop verschiebt Markdown-Dateien in einen Ordner. Diese Dateiaktionen wirken sofort auf GitHub.
 - **Bearbeiten** öffnet den Texteditor. **Markdown** zeigt den Quelltext. Für besondere Markdown-Formate empfiehlt sich die Quelltextansicht, da der Texteditor die Formatierung beim Bearbeiten vereinheitlicht.
 - **Zurücksetzen** verwirft nach Bestätigung die lokalen Änderungen der geöffneten Notiz einschließlich ihres Status. Beim Wechsel zu einer anderen Notiz bleibt der Entwurf erhalten.
 - **Strg + S** oder **Speichern** schreibt die aktuelle Notiz mit neu eingefügten Bildern auf den Standardbranch. Bei einem Konflikt das Projekt neu laden und beide Fassungen vergleichen. Ein übernommener Stand bleibt bis zum Speichern ein Entwurf.
 - Das Uhrsymbol öffnet bis zu 50 aktuelle GitHub-Versionen unter dem jeweiligen Dateipfad. Zwei beliebige angezeigte Stände lassen sich vergleichen. Nach einer Umbenennung kann die frühere Historie unter dem alten Pfad liegen.
 - **Offene Punkte** sammelt Absätze mit Fragezeichen und nicht abgehakte Markdown-Aufgaben. Ein Klick führt zur jeweiligen Notiz.
 - Ein optionaler Status steht als HTML-Kommentar am Dateianfang, beispielsweise `<!-- Status: Entwurf -->`. Bestehende Notizen ohne Status bleiben unverändert.
+
+## Repository-Dateien
+
+Im Verzeichnis werden alle Dateien angezeigt. Markdown-Dateien behalten die Notizfunktionen; andere Dateien werden nur gelesen und nicht auf GitHub bearbeitet. Quellcode und Unity-Textdateien (etwa `.cs`, `.unity`, `.prefab` und `.asset`) erscheinen als Textvorschau. Bilder, Audio, Video und PDFs werden direkt angezeigt bzw. abgespielt. `.glb`-Modelle lassen sich interaktiv drehen; diese Vorschau lädt den Model Viewer bei Bedarf von Google. Andere 3D- und Binärformate lassen sich über GitHub öffnen oder herunterladen. Vorschauen sind auf 1 MiB für Text und 25 MiB für andere Dateien begrenzt.
 
 ## Glossar
 
