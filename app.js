@@ -1197,11 +1197,57 @@ ed.onmousemove = (e) => {
     ) + 'px';
 };
 ed.onmouseleave = () => (tip.hidden = true);
+function openDocumentLink(link) {
+  const href = link.getAttribute('href')?.trim();
+  if (!href) return;
+  if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) {
+    if (/^https?:$/.test(link.protocol)) window.open(link.href, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  const [reference, fragment] = href.split('#', 2);
+  let path, anchor;
+  try {
+    path = decodeURIComponent(reference.split('?')[0]);
+    anchor = decodeURIComponent(fragment || '').toLowerCase();
+  } catch {
+    return toast('Ungültiger Link.');
+  }
+  if (path) {
+    const parts = path.startsWith('/') ? [] : current.split('/').slice(0, -1);
+    for (const part of path.split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') {
+        if (!parts.length) return toast('Der Link führt außerhalb dieses Projekts.');
+        parts.pop();
+      } else parts.push(part);
+    }
+    const target = parts.join('/');
+    if (project.file(target)?.type !== 'blob' && !project.drafts.has(target))
+      return toast('Datei im Projekt nicht gefunden.');
+    if (/\.md$/i.test(target) && project.text(target) === undefined)
+      return toast('Notiz ist nicht verfügbar. Bitte neu laden.');
+    if (target !== current) openNote(target);
+    if (current !== target) return;
+  }
+
+  if (!anchor || !hasDoc()) return;
+  const used = new Set();
+  for (const heading of ed.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+    const title = heading.textContent.trim().toLowerCase();
+    const slug = title.replace(/[^\p{L}\p{M}\p{N}_ -]/gu, '').replace(/ /g, '-');
+    let id = slug;
+    for (let i = 1; used.has(id); i++) id = slug + '-' + i;
+    if (anchor === id || anchor === title) return heading.scrollIntoView();
+    used.add(id);
+  }
+  toast('Abschnitt in dieser Notiz nicht gefunden.');
+}
 ed.onclick = (e) => {
-  if (e.target.closest('a')) {
+  const link = e.target.closest('a');
+  if (link) {
     e.preventDefault();
-    const url = e.target.closest('a').href;
-    if (mode === 'read' && /^https?:/.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+    if (mode === 'read') openDocumentLink(link);
     return;
   }
   if (e.target.tagName === 'IMG' && e.target.src) {
